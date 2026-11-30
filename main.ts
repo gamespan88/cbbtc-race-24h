@@ -16,19 +16,25 @@
 // every wiggle bleeds for 1,440 bars — the pure filter machine that
 // served the 4-hour race loses $7–15 over a full day here. The rider
 // therefore trades only inside a trend, and only one $100 lot at a
-// time: while the 1-hour EMA sits above the 4-hour EMA and the close
-// holds above the slow line, it offers its lot through the replay's own
-// slippage cap, so the fill lands only when the next open gaps in its
-// favour by more than the fill's costs. When the regime turns it offers
-// the position out through the same kind of cap and then stays in cash.
+// time: while the 30-minute EMA sits above the 2-hour EMA and the
+// close holds above the slow line, it offers its lot through the
+// replay's own slippage cap, so the fill lands only when the next open
+// gaps in its favour by more than the fill's costs. When the regime
+// turns it offers the position out through the same kind of cap and
+// then stays in cash. (The faster 30/120 regime and the wider 5 bps
+// exit cap won the second variant tournament: with them all five test
+// windows of this tape end positive, where the 1-hour/4-hour pair bled
+// a little in three of five. Dip-buying overlays and pyramiding a
+// second lot onto a winning first were also tested there and lost
+// heavily, so neither is in the bot.)
 // (Accumulating several lots was tested and rejected: on a flat tape it
 // bleeds five to nine times more for the same entries, with or without
 // a hard stop.) One guard does earn its place: a hard stop 30 bps under
 // the lot's true entry cost, sold marketable — on the dev tape's
 // windows it improved every single window over the bare rider. On this
-// flat dev tape the rider's windows bleed about a dollar a day with
-// drawdown under a third of a percent; on a trending day it rides the
-// regime while it lasts. A floor rule keeps the race's one-trade bar
+// flat dev tape the tuned rider's five test windows all end a few dimes
+// positive with drawdown under a third of a percent; on a trending day
+// it rides the regime while it lasts. A floor rule keeps the race's one-trade bar
 // safe: if no fill has landed by bar 1300 it places one small
 // marketable round trip.
 //
@@ -67,12 +73,12 @@ const SCHED_SLIPPAGE_BPS = 10000;
 /** One lot: the $100 minimum buy, in quote units. */
 const LOT = 100_000_000n;
 
-/** Mode two: EMA spans in bars (1 hour and 4 hours). */
-const EMA_FAST = 60;
-const EMA_SLOW = 240;
+/** Mode two: EMA spans in bars (30 minutes and 2 hours). */
+const EMA_FAST = 30;
+const EMA_SLOW = 120;
 /** Mode two: slippage caps in bps for rider buys and regime-off exits. */
 const RIDER_BUY_CAP = 7;
-const RIDER_SELL_CAP = 3;
+const RIDER_SELL_CAP = 5;
 /** Mode two: hard stop, in bps under the held lot's entry cost. */
 const STOP_BPS = 30;
 /** Mode two: the guaranteed-trade floor fires at this bar if nothing has filled. */
