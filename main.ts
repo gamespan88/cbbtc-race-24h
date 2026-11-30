@@ -22,12 +22,15 @@
 // favour by more than the fill's costs. When the regime turns it offers
 // the position out through the same kind of cap and then stays in cash.
 // (Accumulating several lots was tested and rejected: on a flat tape it
-// bleeds five to nine times more for the same entries.) On this flat
-// dev tape the rider's windows bleed about a dollar a day with drawdown
-// under a third of a percent; on a trending day it rides the regime
-// while it lasts. A floor rule keeps the race's one-trade bar safe: if
-// no fill has landed by bar 1300 it places one small marketable round
-// trip.
+// bleeds five to nine times more for the same entries, with or without
+// a hard stop.) One guard does earn its place: a hard stop 30 bps under
+// the lot's true entry cost, sold marketable — on the dev tape's
+// windows it improved every single window over the bare rider. On this
+// flat dev tape the rider's windows bleed about a dollar a day with
+// drawdown under a third of a percent; on a trending day it rides the
+// regime while it lasts. A floor rule keeps the race's one-trade bar
+// safe: if no fill has landed by bar 1300 it places one small
+// marketable round trip.
 //
 // Deterministic: closes, bar times and fill counts only — no clock, no
 // randomness, no environment.
@@ -70,6 +73,8 @@ const EMA_SLOW = 240;
 /** Mode two: slippage caps in bps for rider buys and regime-off exits. */
 const RIDER_BUY_CAP = 7;
 const RIDER_SELL_CAP = 3;
+/** Mode two: hard stop, in bps under the held lot's entry cost. */
+const STOP_BPS = 30;
 /** Mode two: the guaranteed-trade floor fires at this bar if nothing has filled. */
 const FLOOR_BAR = 1300;
 
@@ -119,6 +124,13 @@ function liveOrders(state: BarsState, close: number): (BuyInput | SellInput)[] {
   }
 
   if (held) {
+    // Hard stop first: 30 bps under the lot's true entry cost (the
+    // position's cost basis over its quantity, in bar price integers),
+    // sold marketable so the exit cannot be filtered away.
+    const entryInt = Number((held.cost * 10_000_000n) / held.qty);
+    if (close * 10000 <= entryInt * (10000 - STOP_BPS)) {
+      return [{ side: 'sell', symbol: SYMBOL, qty: held.qty, max_slippage_bps: SCHED_SLIPPAGE_BPS }];
+    }
     // Ride while the regime lasts; offer the exit once it turns.
     if (!regime) {
       return [{ side: 'sell', symbol: SYMBOL, qty: held.qty, max_slippage_bps: RIDER_SELL_CAP }];
